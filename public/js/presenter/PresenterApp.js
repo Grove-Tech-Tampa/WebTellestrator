@@ -60,24 +60,34 @@ class PresenterApp {
         this.socket.emit(EVENTS.CANVAS_CLEAR, { imageId: currId });
         this.sendSnapshot();
       },
-      onUndo: () => {
+      onUndo: async () => {
         if (this.drawingEngine.history) {
           const currIdx = this.navMode ? this.navMode.currentIndex : 0;
+          if (!this.drawingEngine.history.canUndo(currIdx)) return;
           const snapshot = this.drawingEngine.history.undo(currIdx);
-          if (snapshot) {
-            this.drawingEngine.restoreFromSnapshot(snapshot);
-            this.sendSnapshot();
-          }
+          await this.drawingEngine.restoreFromSnapshot(snapshot);
+          const currId = this.navMode && this.navMode.images[this.navMode.currentIndex]
+            ? this.navMode.images[this.navMode.currentIndex].id
+            : null;
+          this.socket.emit(EVENTS.CANVAS_RESTORE, {
+            imageId: currId,
+            snapshot: snapshot || null
+          });
         }
       },
-      onRedo: () => {
+      onRedo: async () => {
         if (this.drawingEngine.history) {
           const currIdx = this.navMode ? this.navMode.currentIndex : 0;
+          if (!this.drawingEngine.history.canRedo(currIdx)) return;
           const snapshot = this.drawingEngine.history.redo(currIdx);
-          if (snapshot) {
-            this.drawingEngine.restoreFromSnapshot(snapshot);
-            this.sendSnapshot();
-          }
+          await this.drawingEngine.restoreFromSnapshot(snapshot);
+          const currId = this.navMode && this.navMode.images[this.navMode.currentIndex]
+            ? this.navMode.images[this.navMode.currentIndex].id
+            : null;
+          this.socket.emit(EVENTS.CANVAS_RESTORE, {
+            imageId: currId,
+            snapshot: snapshot || null
+          });
         }
       },
       onStampTypeChange: (stamp) => this.drawingEngine.setStampType(stamp),
