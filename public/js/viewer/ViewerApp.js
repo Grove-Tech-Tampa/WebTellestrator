@@ -122,6 +122,14 @@ class ViewerApp {
       }
     });
 
+    this.socket.on(EVENTS.CANVAS_RESTORE, (data) => {
+      if (data && data.snapshot) {
+        this.drawingEngine.restoreFromSnapshot(data.snapshot);
+      } else {
+        this.drawingEngine.clearAnnotations();
+      }
+    });
+
     this.socket.on('disconnect', () => {
       if (this.statusIndicator) this.statusIndicator.classList.remove('connected');
     });

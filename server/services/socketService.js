@@ -153,6 +153,27 @@ function initSocketService(io) {
       }
     });
 
+    socket.on(EVENTS.CANVAS_RESTORE, (data) => {
+      if (!data) return;
+      const { imageId, snapshot } = data;
+      const pin = socket.data.pin;
+      const session = sessions.get(pin);
+      if (session && socket.data.role === 'presenter') {
+        const targetImageId = imageId || session.currentImageId;
+        if (targetImageId) {
+          if (snapshot) {
+            session.annotationMap.set(targetImageId, snapshot);
+          } else {
+            session.annotationMap.delete(targetImageId);
+          }
+        }
+        socket.to(pin).emit(EVENTS.CANVAS_RESTORE, {
+          imageId: targetImageId,
+          snapshot: snapshot || null
+        });
+      }
+    });
+
     socket.on('disconnect', () => {
       const { pin, role } = socket.data;
       if (pin) {
